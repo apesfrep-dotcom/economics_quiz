@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Economics Quiz</title>
+<style>
+  :root{--ink:#1d2433;--muted:#5b6475;--bg:#f4f1ea;--card:#fff;--accent:#2f6f4f;--accent-2:#e8f1ec;--sel:#1f5fbf;--sel-bg:#e7f0ff;--line:#d9d3c7}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:"Lexend","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:20px;line-height:1.45}
+  .wrap{max-width:860px;margin:0 auto;padding:20px 18px 40px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  header h1{font-size:24px;margin:0;color:var(--accent)}
+  .who{font-size:16px;color:var(--muted)}
+  .bar{height:12px;background:#e3ddd0;border-radius:99px;overflow:hidden;margin-bottom:18px}
+  .bar>div{height:100%;background:var(--accent);width:0;transition:width .25s}
+  .card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:24px 24px 20px;box-shadow:0 2px 0 var(--line)}
+  .qnum{font-size:15px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .qrow{display:flex;gap:14px;align-items:flex-start}
+  .qtext{font-size:23px;font-weight:600;flex:1}
+  button{font:inherit;cursor:pointer}
+  .say{flex:none;border:2px solid var(--accent);background:var(--accent-2);color:var(--accent);border-radius:14px;padding:8px 14px;font-size:17px;font-weight:700;display:flex;align-items:center;gap:6px}
+  .say.playing{background:var(--accent);color:#fff}
+  .say svg{width:22px;height:22px}
+  .choices{display:grid;gap:12px;margin-top:20px}
+  .choice{display:flex;align-items:center;gap:10px}
+  .opt{flex:1;display:flex;align-items:center;gap:14px;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:14px 16px;font-size:20px;color:var(--ink);min-height:64px}
+  .opt:hover{border-color:#b9b1a2}
+  .opt .let{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid #b9b1a2;display:grid;place-items:center;font-weight:700;color:var(--muted)}
+  .opt.sel{border-color:var(--sel);background:var(--sel-bg)}
+  .opt.sel .let{background:var(--sel);border-color:var(--sel);color:#fff}
+  .mini{flex:none;width:52px;height:52px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--accent);display:grid;place-items:center}
+  .mini.playing{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .mini svg{width:24px;height:24px}
+  .nav{display:flex;justify-content:space-between;margin-top:20px;gap:12px}
+  .btn{border:none;border-radius:14px;padding:14px 26px;font-size:20px;font-weight:700;background:var(--accent);color:#fff}
+  .btn.ghost{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+  .visual{margin-top:16px;display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:center}
+  .visual svg{max-width:100%;height:auto}
+  @media (min-width:900px){ #body.split{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center} #body.split .choices{margin-top:16px} #body.split .opt{font-size:18px;min-height:56px;padding:10px 14px} }
+  table.budget{border-collapse:collapse;font-size:18px}
+  table.budget td{border:2px solid var(--ink);padding:6px 14px}
+  table.budget td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+  table.budget tr.h td{font-weight:700;background:#f0ece3}
+  .center{text-align:center}
+  input[type=text]{font:inherit;font-size:24px;padding:12px 16px;border:2px solid var(--line);border-radius:14px;width:100%;max-width:420px;text-align:center}
+  .big{font-size:64px;font-weight:800;color:var(--accent);margin:10px 0}
+  .note{color:var(--muted);font-size:17px}
+  .hide{display:none!important}
+  .dots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:16px}
+  .dot{width:34px;height:34px;border-radius:8px;border:2px solid var(--line);background:#fff;font-size:14px;font-weight:700;color:var(--muted)}
+  .dot.done{background:var(--accent-2);border-color:var(--accent);color:var(--accent)}
+  .dot.cur{outline:3px solid var(--sel);outline-offset:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Economics Quiz</h1><div class="who" id="who"></div></header>
+
+  <!-- start -->
+  <section id="start" class="card center">
+    <p style="font-size:24px;font-weight:600;margin-top:0">Type your first and last name to start.</p>
+    <input type="text" id="name" autocomplete="off" placeholder="First and last name">
+    <p class="note">Press 🔊 on any question to hear it read aloud.</p>
+    <button class="btn" id="go" disabled>Start</button>
+  </section>
+
+  <!-- quiz -->
+  <section id="quiz" class="hide">
+    <div class="bar"><div id="prog"></div></div>
+    <div class="card">
+      <div class="qnum" id="qnum"></div>
+      <div class="qrow">
+        <div class="qtext" id="qtext"></div>
+        <button class="say" id="sayAll" aria-label="Read the question and answers aloud">SPEAKER<span>Read to me</span></button>
+      </div>
+      <div id="body"><div class="visual" id="visual"></div><div class="choices" id="choices"></div></div>
+      <div class="nav">
+        <button class="btn ghost" id="back">Back</button>
+        <button class="btn" id="next">Next</button>
+      </div>
+    </div>
+    <div class="dots" id="dots"></div>
+  </section>
+
+  <!-- check -->
+  <section id="check" class="card center hide">
+    <p style="font-size:24px;font-weight:600;margin-top:0">You answered every question!</p>
+    <p class="note">Tap a number below to go back and check an answer, or turn in your quiz.</p>
+    <div class="dots" id="dots2"></div>
+    <div class="nav" style="justify-content:center"><button class="btn" id="submit">Turn in my quiz</button></div>
+  </section>
+
+  <!-- done -->
+  <section id="done" class="card center hide">
+    <p style="font-size:24px;font-weight:600;margin:0" id="doneName"></p>
+    <div class="big" id="score"></div>
+    <p id="pct" style="font-size:22px;margin:0"></p>
+    <p class="note" id="sent"></p>
+  </section>
+</div>
+
+<script>
+// ===== Teacher setup: paste the Apps Script web app URL here =====
+const SHEET_URL = "PASTE_WEB_APP_URL_HERE";
+const QUIZ_NAME = "Economics Quiz";
+// =================================================================
+
+const Q = [{"id": "q01", "q": "What are goods?", "choices": ["Things people make or grow to sell", "Jobs people do for others", "People who buy goods and services", "A plan for saving and spending money"], "answer": 0}, {"id": "q02", "q": "What are services?", "choices": ["Things people make or grow to sell", "Jobs people do for others", "People who sell goods and services", "When there are more goods than people want or need"], "answer": 1}, {"id": "q03", "q": "Who are producers?", "choices": ["People who buy goods and services", "People who sell goods and services", "Jobs people do for others", "A plan for saving and spending money"], "answer": 1}, {"id": "q04", "q": "Who are consumers?", "choices": ["People who sell goods and services", "Things people make or grow to sell", "People who buy goods and services", "Jobs people do for others"], "answer": 2}, {"id": "q05", "q": "What is opportunity cost?", "choices": ["When a business earns more money than they spend", "The value of what you give up in order to choose something else", "A plan for saving and spending money", "When there aren't enough goods to meet people's wants and needs"], "answer": 1}, {"id": "q06", "q": "What is scarcity?", "choices": ["When there are more goods than people want or need", "When a business earns less money than they spend", "When there aren't enough goods to meet people's wants and needs", "The value of what you give up in order to choose something else"], "answer": 2}, {"id": "q07", "q": "What is a surplus?", "choices": ["When there aren't enough goods to meet people's wants and needs", "When there are more goods than people want or need", "When a business earns more money than they spend", "Things people make or grow to sell"], "answer": 1}, {"id": "q08", "q": "What is profit?", "choices": ["When a business earns less money than they spend", "A plan for saving and spending money", "When a business earns more money than they spend", "When there are more goods than people want or need"], "answer": 2}, {"id": "q09", "q": "What is a loss?", "choices": ["When a business earns more money than they spend", "When a business earns less money than they spend", "The value of what you give up in order to choose something else", "People who buy goods and services"], "answer": 1}, {"id": "q10", "q": "What is a budget?", "choices": ["Jobs people do for others", "When a business earns more money than they spend", "A plan for saving and spending money", "Things people make or grow to sell"], "answer": 2}, {"id": "q11", "q": "A barber is an example of a blank because he cuts people's hair.", "display": "A barber is an example of a ______ because he cuts people's hair.", "choices": ["goods", "producer", "employee", "consumer"], "answer": 1}, {"id": "q12", "q": "Andrea is providing a blank by babysitting her neighbor's child.", "display": "Andrea is providing a ______ by babysitting her neighbor's child.", "choices": ["consumer", "opportunity cost", "service", "product"], "answer": 2}, {"id": "q13", "q": "The bookstore, Through the Looking Glass, begins selling handmade bookmarks made by a local artist. The bookmarks become so popular that they run out and have to double the amount ordered. This is an example of what?", "display": "The bookstore, <i>Through the Looking Glass</i>, begins selling handmade bookmarks made by a local artist. The bookmarks become so popular that they run out and have to double the amount ordered. This is an example of ______.", "choices": ["goods and services", "producers and consumers", "profit and loss", "supply and demand"], "answer": 3}, {"id": "q14", "graph": true, "q": "Look at the Anna Banana Muffins line graph. On the lowest selling day, how many muffins were sold?", "choices": ["20 muffins", "40 muffins", "60 muffins", "100 muffins"], "answer": 1}, {"id": "q15", "graph": true, "q": "Look at the line graph. Which day seems to be the best for selling muffins?", "choices": ["Monday", "Tuesday", "Thursday", "Friday"], "answer": 3}, {"id": "q16", "graph": true, "q": "Look at the line graph. How many muffins were sold in total for the whole week?", "choices": ["300 muffins", "320 muffins", "340 muffins", "360 muffins"], "answer": 2}, {"id": "q17", "graph": true, "q": "Look at the line graph. If the muffins are sold for 2 dollars per muffin, how much money was earned for the week?", "display": "If the muffins are sold for $2 per muffin, how much money was earned for the week?", "choices": ["$340", "$580", "$680", "$700"], "answer": 2}, {"id": "q18", "budget": true, "q": "Look at Shari's budget. After she pays for food, clothing, rent, entertainment, and utilities, how much money does she have left?", "display": "Look at Shari's budget. After she pays for food, clothing, rent, entertainment, and utilities, how much money does she have left?", "choices": ["$0", "$400", "$500", "$1,000"], "answer": 0}, {"id": "q19", "budget": true, "q": "Shari needs 400 dollars for her car payment. Which change to her budget would give her enough money?", "display": "Shari needs $400 for her car payment. Which change to her budget would give her enough money?", "choices": ["Spend $400 more on clothing", "Spend $400 less on entertainment", "Spend $200 more on food", "Keep her budget exactly the same"], "answer": 1}, {"id": "q20", "q": "You own a small skateboard business. In one week you pay 100 dollars for advertising, 200 dollars for replacement parts, and 500 dollars toward employee salaries. You make 2,000 dollars in sales that week. How much is your actual profit?", "display": "You own a small skateboard business. In one week you pay $100 for advertising, $200 for replacement parts, and $500 toward employee salaries. You make $2,000 in sales that week. How much is your actual profit?", "choices": ["$800", "$1,200", "$2,000", "$2,800"], "answer": 1}, {"id": "q21", "q": "Which one is a positive incentive?", "choices": ["You pay a bill late and get charged a fee.", "You park in the wrong spot and get a ticket.", "You use a coupon and get a discount on your purchase.", "You return a library book late and have to pay."], "answer": 2}, {"id": "q22", "q": "Which one is a negative incentive?", "choices": ["You use a coupon and get a discount.", "You don't pay a bill on time and get charged a fee.", "You buy one toy and get the second one free.", "You save your money and earn interest."], "answer": 1}, {"id": "q23", "q": "Maya has 10 dollars. She can buy a new book or a movie ticket, but not both. She chooses the book. What is her opportunity cost?", "display": "Maya has $10. She can buy a new book <b>or</b> a movie ticket, but not both. She chooses the book. What is her opportunity cost?", "choices": ["The book", "The movie ticket", "The $10", "Nothing, she got what she wanted"], "answer": 1}];
+const LET = ["A","B","C","D"];
+const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+const $ = id => document.getElementById(id);
+let student = "", i = 0, ans = Array(Q.length).fill(null);
+
+// ---------- read aloud (built-in device voice, free) ----------
+let voice = null, activeBtn = null, queue = [];
+function pickVoice(){
+  const v = speechSynthesis.getVoices();
+  voice = v.find(x=>x.name==="Google US English")            // Chromebook/Chrome's best free voice
+       || v.find(x=>/en-US/i.test(x.lang) && /Google|Natural/i.test(x.name))
+       || v.find(x=>/en-US/i.test(x.lang)) || v.find(x=>/^en/i.test(x.lang)) || null;
+}
+pickVoice(); speechSynthesis.onvoiceschanged = pickVoice;
+function stopAudio(){ queue=[]; speechSynthesis.cancel(); if(activeBtn){activeBtn.classList.remove("playing");activeBtn=null;} }
+// Chrome cuts off long utterances, so speak one sentence at a time
+const chunks = t => t.replace(/<[^>]+>/g,"").match(/[^.?!]+[.?!]*/g)?.map(x=>x.trim()).filter(Boolean) || [];
+function playList(texts, btn){
+  const wasActive = activeBtn === btn;
+  stopAudio();
+  if (wasActive) return;            // second tap = stop
+  queue = texts.flatMap(chunks); activeBtn = btn; btn.classList.add("playing"); nextClip();
+}
+function nextClip(){
+  if(!queue.length){ if(activeBtn){activeBtn.classList.remove("playing");activeBtn=null;} return; }
+  const u = new SpeechSynthesisUtterance(queue.shift());
+  if (voice) u.voice = voice;
+  u.lang = "en-US"; u.rate = 0.9; u.pitch = 1;
+  u.onend = nextClip; u.onerror = e => { if (e.error !== "interrupted" && e.error !== "canceled") nextClip(); };
+  speechSynthesis.speak(u);
+}
+
+// ---------- visuals ----------
+function graphSVG(){
+  const data=[["Mon.",40],["Tues.",80],["Weds.",60],["Thurs.",60],["Fri.",100]];
+  const W=400,H=280,L=70,R=20,T=40,B=64, x=k=>L+30+k*((W-L-R-60)/4), y=v=>T+(H-T-B)*(1-(v-0)/110);
+  let s=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Line graph of Anna Banana Muffins sold each day" font-family="inherit">`;
+  s+=`<text x="${W/2+20}" y="24" text-anchor="middle" font-size="19" font-weight="700" fill="#1d2433">Anna Banana Muffins</text>`;
+  [20,40,60,80,100].forEach(v=>{s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e6e0d4"/><text x="${L-10}" y="${y(v)+5}" text-anchor="end" font-size="15" fill="#1d2433">${v}</text>`});
+  s+=`<line x1="${L}" y1="${T}" x2="${L}" y2="${H-B}" stroke="#1d2433" stroke-width="3"/><line x1="${L}" y1="${H-B}" x2="${W-R}" y2="${H-B}" stroke="#1d2433" stroke-width="3"/>`;
+  s+=`<polyline fill="none" stroke="#2f6f4f" stroke-width="3" points="${data.map((d,k)=>x(k)+","+y(d[1])).join(" ")}"/>`;
+  data.forEach((d,k)=>{s+=`<circle cx="${x(k)}" cy="${y(d[1])}" r="6" fill="#2f6f4f"/><text x="${x(k)}" y="${H-B+24}" text-anchor="middle" font-size="15" fill="#1d2433">${d[0]}</text>`});
+  s+=`<text x="${(L+W-R)/2}" y="${H-12}" text-anchor="middle" font-size="16" fill="#5b6475">Days</text>`;
+  s+=`<text transform="translate(18 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle" font-size="16" fill="#5b6475">Muffins sold</text></svg>`;
+  return s;
+}
+function budgetHTML(){
+  return `<table class="budget"><tr class="h"><td colspan="2">Shari's Budget</td></tr>
+  <tr class="h"><td>Monthly income</td><td>$3,000</td></tr>
+  <tr><td>Food</td><td>$800</td></tr><tr><td>Clothing</td><td>$200</td></tr>
+  <tr><td>Rent</td><td>$1,000</td></tr><tr><td>Entertainment</td><td>$500</td></tr>
+  <tr><td>Utilities</td><td>$500</td></tr><tr><td>Car payment</td><td>$400 ?</td></tr></table>`;
+}
+
+// ---------- render ----------
+function show(id){ ["start","quiz","check","done"].forEach(s=>$(s).classList.toggle("hide",s!==id)); }
+function dots(el){
+  el.innerHTML = Q.map((_,k)=>`<button class="dot ${ans[k]!==null?"done":""} ${k===i&&el.id==="dots"?"cur":""}" data-k="${k}" aria-label="Question ${k+1}">${k+1}</button>`).join("");
+  el.querySelectorAll(".dot").forEach(b=>b.onclick=()=>{ i=+b.dataset.k; show("quiz"); render(); });
+}
+function render(){
+  stopAudio();
+  const q = Q[i];
+  $("qnum").textContent = `Question ${i+1} of ${Q.length}`;
+  $("qtext").innerHTML = q.display || q.q;
+  $("body").classList.toggle("split", !!(q.graph||q.budget));
+  $("visual").innerHTML = q.graph ? graphSVG() : q.budget ? budgetHTML() : "";
+  $("choices").innerHTML = q.choices.map((c,k)=>`
+    <div class="choice">
+      <button class="opt ${ans[i]===k?"sel":""}" data-k="${k}" aria-pressed="${ans[i]===k}"><span class="let">${LET[k]}</span><span>${c}</span></button>
+      <button class="mini" data-k="${k}" aria-label="Read answer ${LET[k]} aloud">${SPK}</button>
+    </div>`).join("");
+  $("choices").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{ ans[i]=+b.dataset.k; render(); });
+  $("choices").querySelectorAll(".mini").forEach(b=>b.onclick=()=>playList([`${LET[b.dataset.k]}. ${q.choices[b.dataset.k]}.`], b));
+  $("sayAll").onclick = () => playList([q.q, ...q.choices.map((c,k)=>`${LET[k]}. ${c}.`)], $("sayAll"));
+  $("back").disabled = i===0;
+  $("next").disabled = ans[i]===null;
+  $("next").textContent = i===Q.length-1 ? "Finish" : "Next";
+  $("prog").style.width = (ans.filter(a=>a!==null).length/Q.length*100)+"%";
+  dots($("dots"));
+}
+$("sayAll").innerHTML = SPK + "<span>Read to me</span>";
+
+$("name").oninput = e => $("go").disabled = e.target.value.trim().split(/\s+/).length < 2;
+$("name").onkeydown = e => { if(e.key==="Enter" && !$("go").disabled) $("go").click(); };
+$("go").onclick = () => { student = $("name").value.trim().replace(/\s+/g," "); $("who").textContent = student; show("quiz"); render(); };
+$("back").onclick = () => { if(i>0){ i--; render(); } };
+$("next").onclick = () => {
+  if (ans[i]===null) return;
+  const open = ans.findIndex(a=>a===null);
+  if (i < Q.length-1) { i++; render(); }
+  else if (open !== -1) { i = open; render(); }   // skipped one somehow: send them to it
+  else { stopAudio(); show("check"); dots($("dots2")); }
+};
+$("submit").onclick = async () => {
+  $("submit").disabled = true;
+  const correct = ans.reduce((n,a,k)=>n+(a===Q[k].answer?1:0),0);
+  $("doneName").textContent = `Great work, ${student.split(" ")[0]}!`;
+  $("score").textContent = `${correct} / ${Q.length}`;
+  $("pct").textContent = `${Math.round(correct/Q.length*100)}%`;
+  show("done");
+  if (!SHEET_URL.startsWith("https://")) { $("sent").textContent = "(Score not saved: teacher link not set up.)"; return; }
+  $("sent").textContent = "Sending your score to your teacher…";
+  const payload = { quiz: QUIZ_NAME, name: student, score: correct, total: Q.length,
+    answers: ans.map((a,k)=>LET[a] + (a===Q[k].answer ? "" : " ✗")) };
+  try {
+    await fetch(SHEET_URL, { method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(payload) });
+    $("sent").textContent = "Your score was sent to your teacher. ✔";
+  } catch(e) {
+    $("sent").textContent = "Couldn't send your score. Please show this screen to your teacher.";
+  }
+};
+</script>
+</body>
+</html>
